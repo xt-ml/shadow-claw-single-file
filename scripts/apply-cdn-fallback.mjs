@@ -208,6 +208,14 @@ export async function applyCdnFallback(
     `https://cdn.jsdelivr.net/npm/shadow-claw@${version}`,
   ];
   const primaryCdn = cdns[0];
+  html = html.replace(
+    /<script\b[^>]*\bsrc=(?:"theme-init\.js"|'theme-init\.js'|theme-init\.js)[^>]*><\/script>/giu,
+    `<script src="${primaryCdn}/dist/public/theme-init.js"></script>`,
+  );
+  html = html.replace(
+    /<link\b([^>]*?)href=(?:"(?:\.\/)?index\.css"|'(?:\.\/)?index\.css'|(?:\.\/)?index\.css)([^>]*?)\/?>/giu,
+    `<link$1href="${primaryCdn}/dist/public/index.css"$2 />`,
+  );
 
   const existingBaseMatch = html.match(
     /<meta\s+name="shadow-claw-asset-base"\s+content="([^"]+?)\/dist\/public\/"/i,
@@ -249,10 +257,9 @@ const isCli =
 if (isCli) {
   const args = process.argv.slice(2);
   const basePathIndex = args.indexOf("--base-path");
-  const basePath = basePathIndex >= 0 ? args[basePathIndex + 1] : null;
-  const targetArg = args.find(
-    (arg) => arg !== "--base-path" && arg !== basePath,
-  );
+  const basePath =
+    basePathIndex >= 0 ? args[basePathIndex + 1] : null;
+  const targetArg = args.find((arg) => arg !== "--base-path" && arg !== basePath);
   const target = targetArg ? resolve(targetArg) : DEFAULT_HTML_PATH;
   await applyCdnFallback(target, basePath);
 }
