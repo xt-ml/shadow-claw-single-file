@@ -186,9 +186,21 @@ function buildFallbackLoaderSnippet(cdns) {
   ].join("\n");
 }
 
-export async function applyCdnFallback(targetPath = DEFAULT_HTML_PATH) {
+export async function applyCdnFallback(
+  targetPath = DEFAULT_HTML_PATH,
+  basePath = null,
+) {
   let html = await readFile(targetPath, "utf8");
   const version = await resolveShadowClawVersion(html);
+
+  if (basePath) {
+    const trimmedBasePath = basePath.replace(/^\/+|\/+$/g, "");
+    const normalizedBasePath = trimmedBasePath ? `/${trimmedBasePath}/` : "/";
+    html = html.replace(
+      /<base\s+href=(?:"[^"]*"|'[^']*'|[^\s>]+)\s*\/?>/iu,
+      `<base href="${normalizedBasePath}" />`,
+    );
+  }
 
   const cdns = [
     `https://unpkg.com/shadow-claw@${version}`,
@@ -235,6 +247,12 @@ const isCli =
   process.argv[1] &&
   resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname);
 if (isCli) {
-  const target = process.argv[2] ? resolve(process.argv[2]) : DEFAULT_HTML_PATH;
-  await applyCdnFallback(target);
+  const args = process.argv.slice(2);
+  const basePathIndex = args.indexOf("--base-path");
+  const basePath = basePathIndex >= 0 ? args[basePathIndex + 1] : null;
+  const targetArg = args.find(
+    (arg) => arg !== "--base-path" && arg !== basePath,
+  );
+  const target = targetArg ? resolve(targetArg) : DEFAULT_HTML_PATH;
+  await applyCdnFallback(target, basePath);
 }
